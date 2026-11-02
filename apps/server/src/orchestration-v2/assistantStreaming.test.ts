@@ -1,8 +1,64 @@
-import { MessageId, ProviderDriverKind, ThreadId } from "@t3tools/contracts";
+import { MessageId, ProviderDriverKind, ThreadId, TurnItemId } from "@t3tools/contracts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import { assert, it } from "vite-plus/test";
 import { makeAssistantStreamingFilter } from "./assistantStreaming.ts";
+
+it("delivers reasoning without waiting for Markdown boundaries while respecting turn buffering", () => {
+  const now = DateTime.makeUnsafe("2026-10-31T00:00:00Z");
+  const event = {
+    type: "turn_item.updated",
+    driver: ProviderDriverKind.make("commandcode"),
+    turnItem: {
+      id: TurnItemId.make("streaming-reasoning"),
+      threadId: ThreadId.make("streaming-thread"),
+      runId: null,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 1,
+      status: "running",
+      title: null,
+      startedAt: now,
+      completedAt: null,
+      updatedAt: now,
+      type: "reasoning",
+      text: "Let me inspect the file",
+      streaming: true,
+    },
+  } satisfies ProviderAdapter.ProviderAdapterV2Event;
+  const filter = makeAssistantStreamingFilter("paragraph");
+  assert.deepEqual(filter.filter(event, 0), event);
+  const next = {
+    ...event,
+    turnItem: { ...event.turnItem, text: "Let me inspect the file first" },
+  };
+  assert.equal(filter.filter(next, 200), null);
+  assert.deepEqual(filter.filter(next, 400), next);
+  const answer = {
+    ...event,
+    turnItem: {
+      ...event.turnItem,
+      id: TurnItemId.make("streaming-answer"),
+      messageId: MessageId.make("streaming-answer-message"),
+      type: "assistant_message" as const,
+    },
+  };
+  assert.equal(filter.filter(answer, 0), null);
+  assert.equal(makeAssistantStreamingFilter("turn").filter(event, 0), null);
+  const completed = {
+    ...next,
+    turnItem: {
+      ...next.turnItem,
+      status: "completed" as const,
+      streaming: false,
+      completedAt: now,
+    },
+  };
+  assert.deepEqual(filter.filter(completed, 401), completed);
+});
 
 type Step =
   // A snapshot at `at` ms, and the text it delivers at once (null when held back).
