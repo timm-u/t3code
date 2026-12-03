@@ -1,5 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
-import * as NodeURL from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
@@ -29,7 +27,7 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { execScriptSource, writeFakeCli } from "@t3tools/provider-testing/fakeCli";
+import { writeFakeCli } from "@t3tools/provider-testing/fakeCli";
 import { resolveSelfInvocation } from "@t3tools/shared/nodeRuntime";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import { commandCodeSessionMode, makeCommandCodeAdapter } from "./CommandCodeAdapter.ts";
@@ -37,6 +35,8 @@ import { commandCodeSessionMode, makeCommandCodeAdapter } from "./CommandCodeAda
 const instanceId = ProviderInstanceId.make("commandcode-test");
 const threadId = ThreadId.make("commandcode-test-thread");
 const modelSelection = { instanceId, model: "default" };
+const mockAgentUrl = new URL("../../../scripts/commandcode-mock-agent.mjs", import.meta.url);
+const mockAgentSource = `await import(${JSON.stringify(mockAgentUrl.href)});`;
 const runtimePolicy = {
   runtimeMode: "approval-required" as const,
   interactionMode: "default" as const,
@@ -48,11 +48,7 @@ const fixture = Effect.gen(function* () {
     writeFakeCli({
       directory: config.stateDir,
       name: "commandcode-mock",
-      source: execScriptSource({
-        scriptPath: NodeURL.fileURLToPath(
-          new URL("../../../scripts/commandcode-mock-agent.mjs", import.meta.url),
-        ),
-      }),
+      source: mockAgentSource,
     }),
   );
   const adapter = yield* makeCommandCodeAdapter({
@@ -194,11 +190,7 @@ describe("Command Code ACP adapter", () => {
           writeFakeCli({
             directory: config.stateDir,
             name: "commandcode-mock",
-            source: execScriptSource({
-              scriptPath: NodeURL.fileURLToPath(
-                new URL("../../../scripts/commandcode-mock-agent.mjs", import.meta.url),
-              ),
-            }),
+            source: mockAgentSource,
           }),
         );
         const endpoint = "http://127.0.0.1:43123/mcp";
