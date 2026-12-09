@@ -81,11 +81,16 @@ describe("T3 device instructions", () => {
   it("tell only ACP agents that a turn-end nudge is automatic and to pass briefs by file", () => {
     const acp = t3AcpPromptWithInstructions({
       prompt: "Delegate the review.",
-      state: { interactionMode: "default", hasT3Mcp: true, hasDeviceTools: false },
+      state: {
+        interactionMode: "default",
+        hasT3Mcp: true,
+        hasDeviceTools: false,
+        hasBrowserTools: false,
+      },
     });
     assert.include(acp, "That message is automatic, not from the user.");
     assert.include(acp, 'acp-mcp-call delegate_task "@<file>"');
-    const system = t3OrchestrationSystemPrompt(true, false);
+    const system = t3OrchestrationSystemPrompt(true, false, false);
     assert.notInclude(system, "ACP turn end");
     assert.notInclude(system, "acp-mcp-call");
   });
