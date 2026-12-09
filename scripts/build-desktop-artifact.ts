@@ -1064,8 +1064,8 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
   ];
 }
 
-// The speech runtime's DLLs and the server compile cache take the x64 payload to 90 files.
-export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 112;
+// The warmed server cache grows with the bundled module graph.
+export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 152;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
